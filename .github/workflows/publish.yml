@@ -1,0 +1,70 @@
+name: Publish gurux-dlms-device-access to PyPI
+
+on:
+  push:
+    branches: [main]
+    paths: [pyproject.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-gurux-dlms-device-access
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build and verify distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+
+      - name: Verify the installed wheel
+        id: package
+        run: |
+          python -m pip install dist/*.whl
+          python -m pip check
+          python -I -c "from gurux_dlms_device_access import GXDLMSReader, GXDLMSReaderOptions, GXDLMSConnectOptions"
+          python -I -c "from importlib.metadata import version; print('version=' + version('gurux-dlms-device-access'))" >> "$GITHUB_OUTPUT"
+
+      - name: Test the installed package
+        if: hashFiles('tests/test_*.py') != ''
+        run: python -I -m unittest discover -s tests
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: needs.build.outputs.version != '' && needs.build.outputs.version != '0.0.0'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
