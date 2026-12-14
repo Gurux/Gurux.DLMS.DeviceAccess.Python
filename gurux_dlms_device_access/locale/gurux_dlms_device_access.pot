@@ -1,0 +1,127 @@
+# Gurux DeviceAccess English message template.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "A certificate output directory is required."
+msgstr ""
+
+msgid "A reader cannot mix asynchronous and blocking ownership."
+msgstr ""
+
+#, python-brace-format
+msgid "An attribute could not be read: {error}"
+msgstr ""
+
+msgid "An optical mode E callback is required."
+msgstr ""
+
+msgid "Certificate generation requires authentication."
+msgstr ""
+
+msgid "Choose only one media initializer."
+msgstr ""
+
+msgid "Connect the reader before this operation."
+msgstr ""
+
+msgid "Firmware must be verified before activation."
+msgstr ""
+
+msgid "Image identifier and firmware bytes must not be empty."
+msgstr ""
+
+msgid "Image transfer is disabled on the meter."
+msgstr ""
+
+msgid "Invalid certificate service response."
+msgstr ""
+
+msgid "Invalid certificate service timeout or response limit."
+msgstr ""
+
+msgid "Invalid connection timeout, retry or delay setting."
+msgstr ""
+
+msgid "Invalid firmware block size."
+msgstr ""
+
+msgid "Invalid firmware timeout, polling or retry setting."
+msgstr ""
+
+msgid "Invalid optical identification response."
+msgstr ""
+
+msgid "Invalid profile entry index or count."
+msgstr ""
+
+msgid "Invalid reader timeout, retry or size setting."
+msgstr ""
+
+msgid "Local access rights deny this operation."
+msgstr ""
+
+msgid "Optical identification timed out."
+msgstr ""
+
+msgid "The attribute or method index is out of range."
+msgstr ""
+
+msgid "The certificate service response is too large."
+msgstr ""
+
+msgid "The compact-data buffer is incomplete."
+msgstr ""
+
+msgid "The exported certificate does not match the imported certificate."
+msgstr ""
+
+msgid "The firmware session was disconnected."
+msgstr ""
+
+msgid "The invocation counter cannot be incremented."
+msgstr ""
+
+msgid "The meter did not confirm all firmware blocks."
+msgstr ""
+
+msgid "The meter reported firmware verification or activation failure."
+msgstr ""
+
+msgid "The meter response timed out."
+msgstr ""
+
+msgid "The profile start must not exceed the end."
+msgstr ""
+
+msgid "The reader has been disposed."
+msgstr ""
+
+msgid "The received packet exceeds 16 MiB."
+msgstr ""
+
+msgid "The reply item count does not match the request."
+msgstr ""
+
+msgid "The returned certificate public key does not match the request."
+msgstr ""
+
+msgid "The server CSR subject does not match its system title."
+msgstr ""
+
+msgid "The signed certificate subject does not match its system title."
+msgstr ""
+
+msgid "Unsupported certificate type."
+msgstr ""
+
+msgid "Use asynchronous reader methods inside an event loop."
+msgstr ""
+
+msgid "Use one event loop per reader instance."
+msgstr ""
+
+msgid "Verified firmware identity does not match."
+msgstr ""

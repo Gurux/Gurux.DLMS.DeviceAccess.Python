@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gurux-dlms-device-access"
+version = "0.0.0"
+description = "Reusable asynchronous DLMS/COSEM device access over Gurux media"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-2.0-only OR LicenseRef-Gurux-Commercial"
+license-files = ["LICENSE", "LICENSES/LicenseRef-Gurux-Commercial"]
+authors = [{name = "Gurux Ltd", email = "gurux@gurux.org"}]
+dependencies = [
+    "gurux-common>=1.0.13",
+    "gurux-compression>=1.0.2",
+    "gurux-dlms>=1.0.206",
+    "aiohttp>=3.9",
+]
+
+[tool.setuptools.packages.find]
+include = ["gurux_dlms_device_access*"]
+
+[tool.setuptools.package-data]
+gurux_dlms_device_access = ["py.typed", "locale/*.pot", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
