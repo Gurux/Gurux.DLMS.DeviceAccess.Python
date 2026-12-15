@@ -94,7 +94,7 @@ class _Session:
                     pass
                 raise
             except Exception as error:
-                if getattr(error, "errorCode", None) == -4:
+                if getattr(error, "error_code", None) == -4:
                     self._connected = False
                 raise
         finally:

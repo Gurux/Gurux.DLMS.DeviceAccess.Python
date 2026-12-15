@@ -59,12 +59,12 @@ class _Readout:
         """
         async with self._operation():
             for target in self.client.objects:
-                if target.objectType in (
+                if target.object_type in (
                     ObjectType.REGISTER,
                     ObjectType.EXTENDED_REGISTER,
                 ):
                     await self.read_async(target, 3)
-                elif target.objectType == ObjectType.DEMAND_REGISTER:
+                elif target.object_type == ObjectType.DEMAND_REGISTER:
                     await self.read_async(target, 4)
 
     async def get_profile_generic_columns_async(self) -> None:
@@ -83,7 +83,7 @@ class _Readout:
         """
         async with self._operation():
             for target in self.client.objects:
-                if target.objectType == ObjectType.PROFILE_GENERIC:
+                if target.object_type == ObjectType.PROFILE_GENERIC:
                     await self.read_async(target, 3)
 
     async def get_profile_generics_async(self, items: Any = None) -> None:
@@ -106,15 +106,19 @@ class _Readout:
         """
         async with self._operation():
             if items is None:
-                items = self.client.objects.getObjects(ObjectType.PROFILE_GENERIC)
+                items = self.client.objects.get_objects(ObjectType.PROFILE_GENERIC)
             for target in items:
                 for index in (7, 8):
                     if self._can_read(target, index):
                         await self.read_async(target, index)
-                access = self.client.negotiatedConformance & (
+                access = self.client.negotiated_conformance & (
                     Conformance.PARAMETERIZED_ACCESS | Conformance.SELECTIVE_ACCESS
                 )
-                if not target.entriesInUse or not target.captureObjects or not access:
+                if (
+                    not target.entries_in_use
+                    or not target.capture_objects
+                    or not access
+                ):
                     continue
                 try:
                     self.show_value(
@@ -197,22 +201,22 @@ class _Readout:
             for index in (3, 5, 2):
                 # Generic upstream objects cannot supply attribute counts.
                 rights = SimpleNamespace(
-                    getAttributeCount=lambda: 6,
-                    getAccess=target.getAccess,
-                    getAccess3=target.getAccess3,
+                    get_attribute_count=lambda: 6,
+                    get_access=target.get_access,
+                    get_access3=target.get_access3,
                 )
                 self._access(rights, index, None, 0)
                 reply = await self.exchange_async(lambda c, i=index: c.read(target, i))
                 values[index] = reply.value
                 if type(target) is not GXDLMSObject:
-                    self.client.updateValue(target, index, reply.value)
+                    self.client.update_value(target, index, reply.value)
             template = values[5]
             payload = values[2]
             buffer = GXByteBuffer(template)
-            _GXCommon.setObjectCount(len(payload), buffer)
+            _GXCommon.set_object_count(len(payload), buffer)
             buffer.set(payload)
             info = _GXDataInfo()
-            rows = _GXCommon.getCompactArray(self.client.settings, buffer, info)
+            rows = _GXCommon.get_compact_array(self.client.settings, buffer, info)
             if not info.complete:
                 raise ValueError(_("The compact-data buffer is incomplete."))
             self.show_value(rows, 2)
@@ -234,12 +238,12 @@ class _Readout:
         """
         async with self._operation():
             for target in self.client.objects:
-                if target.objectType == ObjectType.PROFILE_GENERIC:
+                if target.object_type == ObjectType.PROFILE_GENERIC:
                     continue
-                if target.objectType == ObjectType.COMPACT_DATA:
+                if target.object_type == ObjectType.COMPACT_DATA:
                     await self.get_compact_data_async(target)
                     continue
-                for index in target.getAttributeIndexToRead(False):
+                for index in target.get_attribute_index_to_read(False):
                     try:
                         self._access(target, index, None, 0)
                     except PermissionError:

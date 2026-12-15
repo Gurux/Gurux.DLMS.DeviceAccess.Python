@@ -87,7 +87,7 @@ class _Transport:
                 send no initial request.
                 reply: Mutable Gurux reply accumulator populated in place.
         """
-        if data is None and not reply.isStreaming():
+        if data is None and not reply.is_streaming():
             return
         for attempt in range(self._retry_count):
             deadline = time.monotonic() + self._wait_time / 1000
@@ -107,13 +107,13 @@ class _Transport:
                 wire = bytearray()
                 notify = GXReplyData()
                 parameters = ReceiveParameters()
-                hdlc = self.client.interfaceType in (
+                hdlc = self.client.interface_type in (
                     InterfaceType.HDLC,
                     InterfaceType.HDLC_WITH_MODE_E,
                     InterfaceType.PLC_HDLC,
                 )
                 parameters.eop = 0x7E if hdlc else None
-                parameters.count = max(1, self.client.getFrameSize(received))
+                parameters.count = max(1, self.client.get_frame_size(received))
                 reply.error = 0
                 while True:
                     remaining = self._remaining(deadline)
@@ -130,20 +130,20 @@ class _Transport:
                     wire.extend(parameters.reply)
                     if len(wire) > 16 * 1024 * 1024:
                         raise OSError(_("The received packet exceeds 16 MiB."))
-                    complete = self.client.getData(received, reply, notify)
-                    if notify.complete and not notify.isMoreData():
+                    complete = self.client.get_data(received, reply, notify)
+                    if notify.complete and not notify.is_more_data():
                         if self.on_notification_received:
                             self.on_notification_received(notify)
                         if self.on_notification:
                             self.on_notification(
-                                GXDLMSTranslator().dataToXml(notify.data)
+                                GXDLMSTranslator().data_to_xml(notify.data)
                             )
                         notify.clear()
                         received.trim()
                     if complete:
                         break
                     if not hdlc:
-                        parameters.count = max(1, self.client.getFrameSize(received))
+                        parameters.count = max(1, self.client.get_frame_size(received))
                 self._trace(False, wire)
             if reply.error == ErrorCode.REJECTED and attempt + 1 < self._retry_count:
                 reply.clear()
@@ -213,11 +213,11 @@ class _Transport:
             )
             for frame in frames:
                 await self._packet(frame, reply)
-                while reply.isMoreData():
+                while reply.is_more_data():
                     request = (
                         None
-                        if reply.isStreaming()
-                        else self.client.receiverReady(reply.moreData)
+                        if reply.is_streaming()
+                        else self.client.receiver_ready(reply.more_data)
                     )
                     await self._packet(request, reply)
             return reply.error == 0

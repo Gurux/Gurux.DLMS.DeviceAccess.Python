@@ -57,19 +57,21 @@ class _Operations:
                 permission validation.
         """
         count = (
-            target.getMethodCount() if operation == 2 else target.getAttributeCount()
+            target.get_method_count()
+            if operation == 2
+            else target.get_attribute_count()
         )
         if not isinstance(index, int) or not 1 <= index <= count:
             raise ValueError(_("The attribute or method index is out of range."))
         if not (self.check_access_rights if check is None else check):
             return
         mask = int(
-            target.getMethodAccess3(index)
+            target.get_method_access3(index)
             if operation == 2
-            else target.getAccess3(index)
+            else target.get_access3(index)
         )
         association_v3 = any(
-            getattr(item, "logicalName", "") == "0.0.40.0.0.255"
+            getattr(item, "logical_name", "") == "0.0.40.0.0.255"
             and getattr(item, "version", 0) >= 3
             for item in getattr(self.client, "objects", ())
         )
@@ -79,9 +81,9 @@ class _Operations:
         use_v3 = association_v3 or mask != (1 if operation == 2 else 3)
         if not use_v3:
             access = int(
-                target.getMethodAccess(index)
+                target.get_method_access(index)
                 if operation == 2
-                else target.getAccess(index)
+                else target.get_access(index)
             )
             allowed = (
                 access != 0
@@ -93,7 +95,7 @@ class _Operations:
             cipher = getattr(self.client, "ciphering", None)
             security = int(getattr(cipher, "security", 0))
             signing = int(getattr(cipher, "signing", 0))
-            keys = getattr(cipher, "signingKeyPair", None)
+            keys = getattr(cipher, "signing_key_pair", None)
             if mask & (4 | 32) and not security & 0x10:
                 allowed = False
             if mask & (8 | 64) and not security & 0x20:
@@ -137,9 +139,9 @@ class _Operations:
         async with self._operation():
             self._access(target, attribute_index, check_access_rights, 0)
             reply = await self.exchange_async(lambda c: c.read(target, attribute_index))
-            if target.getDataType(attribute_index) == DataType.NONE:
-                target.setDataType(attribute_index, reply.valueType)
-            return self.client.updateValue(target, attribute_index, reply.value)
+            if target.get_data_type(attribute_index) == DataType.NONE:
+                target.set_data_type(attribute_index, reply.value_type)
+            return self.client.update_value(target, attribute_index, reply.value)
 
     async def write_async(
         self,
@@ -180,10 +182,10 @@ class _Operations:
             candidate = target
             if value is not _CURRENT:
                 candidate = copy.deepcopy(target)
-                self.client.updateValue(candidate, attribute_index, value)
+                self.client.update_value(candidate, attribute_index, value)
             await self.exchange_async(lambda c: c.write(candidate, attribute_index))
             if value is not _CURRENT:
-                self.client.updateValue(target, attribute_index, value)
+                self.client.update_value(target, attribute_index, value)
             clear = getattr(target, "clearDirty", None)
             if clear:
                 clear(attribute_index)
@@ -265,18 +267,18 @@ class _Operations:
                 self._access(target, index, check_access_rights, 0)
             if not items:
                 return
-            if not self.client.negotiatedConformance & Conformance.MULTIPLE_REFERENCES:
+            if not self.client.negotiated_conformance & Conformance.MULTIPLE_REFERENCES:
                 for target, index in items:
                     await self.read_async(target, index, check_access_rights)
                 return
             values = []
-            for frame in self.client.readList(items):
+            for frame in self.client.read_list(items):
                 reply = GXReplyData()
                 await self.read_data_block_async(frame, reply)
                 values.extend(reply.value or [])
             if len(values) != len(items):
                 raise ValueError(_("The reply item count does not match the request."))
-            self.client.updateValues(items, values)
+            self.client.update_values(items, values)
 
     async def write_list_async(
         self, items: Any, check_access_rights: bool | None = None
@@ -306,7 +308,7 @@ class _Operations:
                 self._access(target, index, check_access_rights, 1)
             if not items:
                 return
-            if not self.client.negotiatedConformance & Conformance.MULTIPLE_REFERENCES:
+            if not self.client.negotiated_conformance & Conformance.MULTIPLE_REFERENCES:
                 for target, index in items:
                     await self.write_async(
                         target, index, check_access_rights=check_access_rights
@@ -320,10 +322,10 @@ class _Operations:
                         index=index,
                         selector=0,
                         parameters=None,
-                        getDataType=lambda t=target, i=index: t.getDataType(i),
+                        get_data_type=lambda t=target, i=index: t.get_data_type(i),
                     )
                 )
-            await self.exchange_async(lambda c: c.writeList(requests))
+            await self.exchange_async(lambda c: c.write_list(requests))
 
     async def read_rows_by_entry_async(
         self,
@@ -363,7 +365,7 @@ class _Operations:
             raise ValueError(_("Invalid profile entry index or count."))
         return await self._profile(
             target,
-            lambda c: c.readRowsByEntry(target, index, count),
+            lambda c: c.read_rows_by_entry(target, index, count),
             check_access_rights,
         )
 
@@ -399,7 +401,9 @@ class _Operations:
         if start > end:
             raise ValueError(_("The profile start must not exceed the end."))
         return await self._profile(
-            target, lambda c: c.readRowsByRange(target, start, end), check_access_rights
+            target,
+            lambda c: c.read_rows_by_range(target, start, end),
+            check_access_rights,
         )
 
     async def _profile(self, target, factory, check):
@@ -421,7 +425,7 @@ class _Operations:
             target.buffer = []
             try:
                 reply = await self.exchange_async(factory)
-                return self.client.updateValue(target, 2, reply.value)
+                return self.client.update_value(target, 2, reply.value)
             except BaseException:
                 target.buffer = previous
                 raise

@@ -77,14 +77,14 @@ class GXCertificateService:
         # CertificateType: digital signature=0, key agreement=1, TLS=2.
         for request in requests:
             usages = {0: 1, 1: 16, 2: 17}
-            if request.certificateType not in usages:
+            if request.certificate_type not in usages:
                 raise ValueError(_("Unsupported certificate type."))
             value = {
-                "KeyUsage": usages[request.certificateType],
-                "CSR": request.certificate.toDer(),
+                "KeyUsage": usages[request.certificate_type],
+                "CSR": request.certificate.to_der(),
             }
-            if request.extendedKeyUsage:
-                value["ExtendedKeyUsage"] = int(request.extendedKeyUsage)
+            if request.extended_key_usage:
+                value["ExtendedKeyUsage"] = int(request.extended_key_usage)
             values.append(value)
         owned = session is None
         if owned:
@@ -127,9 +127,9 @@ class GXCertificateService:
             for encoded, request in zip(certificates, requests):
                 if not isinstance(encoded, str):
                     raise ValueError(_("Invalid certificate service response."))
-                certificate = GXx509Certificate.fromDer(encoded)
-                if bytes(certificate.publicKey.rawValue) != bytes(
-                    request.certificate.publicKey.rawValue
+                certificate = GXx509Certificate.from_der(encoded)
+                if bytes(certificate.public_key.raw_value) != bytes(
+                    request.certificate.public_key.raw_value
                 ):
                     raise ValueError(
                         _(

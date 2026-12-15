@@ -27,7 +27,7 @@ async def read_meter(media):
     )
     async with GXDLMSReader(client, media, GXDLMSReaderOptions()) as reader:
         await reader.connect_async(GXDLMSConnectOptions())
-        target = client.objects.findByLN(0, "1.0.1.8.0.255")
+        target = client.objects.find_by_ln(0, "1.0.1.8.0.255")
         return await reader.read_async(target, 2)
 ```
 

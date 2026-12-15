@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,10 +12,10 @@ license = "GPL-2.0-only OR LicenseRef-Gurux-Commercial"
 license-files = ["LICENSE", "LICENSES/LicenseRef-Gurux-Commercial"]
 authors = [{name = "Gurux Ltd", email = "gurux@gurux.org"}]
 dependencies = [
-    "gurux-common>=1.0.13",
+    "gurux-common>=2.0.2",
     "gurux-compression>=1.0.2",
-    "gurux-dlms>=1.0.206",
-    "aiohttp>=3.9",
+    "gurux-dlms>=1.0.207",
+    "aiohttp>=3.14.5",
 ]
 
 [tool.setuptools.packages.find]

@@ -131,7 +131,7 @@ class _Connection:
         if self._media_open():
             return
         if (
-            self.client.interfaceType == InterfaceType.HDLC_WITH_MODE_E
+            self.client.interface_type == InterfaceType.HDLC_WITH_MODE_E
             and not self.options.initialize_media
             and not self.options.initialize_media_async
         ):
@@ -142,7 +142,7 @@ class _Connection:
             await self.options.initialize_media_async(self.media)
         elif self.options.initialize_media:
             self.options.initialize_media(self.media)
-        elif self.client.interfaceType == InterfaceType.HDLC_WITH_MODE_E:
+        elif self.client.interface_type == InterfaceType.HDLC_WITH_MODE_E:
             await self.initialize_optical_head_async()
 
     async def snrm_request_async(self) -> None:
@@ -160,11 +160,11 @@ class _Connection:
             pre = getattr(self.client, "preEstablishedConnection", False)
             if pre and self._connect_options.ignore_snrm_with_pre_established:
                 return
-            request = self.client.snrmRequest()
+            request = self.client.snrm_request()
             if request:
                 reply = GXReplyData()
                 await self.read_data_block_async(request, reply)
-                self.client.parseUAResponse(reply.data)
+                self.client.parse_ua_response(reply.data)
 
     async def aarq_request_async(self) -> None:
         """Negotiate association and perform HLS authentication when required.
@@ -180,19 +180,19 @@ class _Connection:
         async with self._operation(False):
             if getattr(self.client, "preEstablishedConnection", False):
                 return
-            requests = self.client.aarqRequest()
+            requests = self.client.aarq_request()
             if not requests:
                 return
             reply = GXReplyData()
             for request in requests:
                 reply.clear()
                 await self.read_data_block_async(request, reply)
-            self.client.parseAareResponse(reply.data)
+            self.client.parse_aare_response(reply.data)
             if self.client.authentication > Authentication.LOW:
-                for request in self.client.getApplicationAssociationRequest():
+                for request in self.client.get_application_association_request():
                     reply.clear()
                     await self.read_data_block_async(request, reply)
-                self.client.parseApplicationAssociationResponse(reply.data)
+                self.client.parse_application_association_response(reply.data)
 
     async def _update_counter(self) -> None:
         """Read a public invocation counter, restoring original security on failure."""
@@ -201,11 +201,11 @@ class _Connection:
         if not name or cipher is None or cipher.security == Security.NONE:
             return
         fields = (
-            "clientAddress",
-            "serverAddress",
+            "client_address",
+            "server_address",
             "authentication",
             "client_to_server_challenge",
-            "serverSystemTitle",
+            "server_system_title",
         )
         saved = {
             field: getattr(self.client, field)
@@ -215,13 +215,13 @@ class _Connection:
         security = cipher.security
         signing = getattr(cipher, "signing", None)
         try:
-            self.client.clientAddress = 16
+            self.client.client_address = 16
             self.client.authentication = Authentication.NONE
             cipher.security = Security.NONE
             if signing is not None:
                 cipher.signing = 0
-            if "serverSystemTitle" in saved:
-                self.client.serverSystemTitle = None
+            if "server_system_title" in saved:
+                self.client.server_system_title = None
             await self.snrm_request_async()
             await self.aarq_request_async()
             counter = GXDLMSData(name)
@@ -230,7 +230,7 @@ class _Connection:
             value = int(reply.value)
             if not 0 <= value < 0xFFFFFFFF:
                 raise OverflowError(_("The invocation counter cannot be incremented."))
-            cipher.invocationCounter = value + 1
+            cipher.invocation_counter = value + 1
             await self.disconnect_async()
         finally:
             for field, value in saved.items():
@@ -260,7 +260,7 @@ class _Connection:
 
     async def _initialize_optical_head(self) -> None:
         """Perform bounded identification, optional echo and host mode switching."""
-        if self.client.interfaceType != InterfaceType.HDLC_WITH_MODE_E:
+        if self.client.interface_type != InterfaceType.HDLC_WITH_MODE_E:
             return
         if not self.on_mode_e:
             raise RuntimeError(_("An optical mode E callback is required."))
@@ -359,8 +359,8 @@ class _Connection:
         """
         async with self._operation():
             if force_refresh or not self._association_loaded:
-                reply = await self.exchange_async(lambda c: c.getObjectsRequest())
-                self.client.parseObjects(reply.data, True)
+                reply = await self.exchange_async(lambda c: c.get_objects_request())
+                self.client.parse_objects(reply.data, True)
                 self._association_loaded = True
 
     async def get_association_view_async(
@@ -416,7 +416,7 @@ class _Connection:
                 self.client, "preEstablishedConnection", False
             ):
                 await self.read_data_block_async(
-                    self.client.releaseRequest(), GXReplyData()
+                    self.client.release_request(), GXReplyData()
                 )
             self._connected = False
 
@@ -437,7 +437,7 @@ class _Connection:
                     self.client, "preEstablishedConnection", False
                 ):
                     await self.read_data_block_async(
-                        self.client.disconnectRequest(), GXReplyData()
+                        self.client.disconnect_request(), GXReplyData()
                     )
             finally:
                 self._connected = False

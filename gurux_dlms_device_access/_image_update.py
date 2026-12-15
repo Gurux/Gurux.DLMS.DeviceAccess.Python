@@ -60,7 +60,7 @@ class _ImageUpdate:
         """
         return any(
             item.size == length and bytes(item.identification or b"") == identification
-            for item in target.imageActivateInfo or []
+            for item in target.image_activate_info or []
         )
 
     async def image_update_async(
@@ -125,10 +125,10 @@ class _ImageUpdate:
             ):
                 self._access(target, index, check, 2)
             await self.read_async(target, 5, check)
-            if not target.imageTransferEnabled:
+            if not target.image_transfer_enabled:
                 raise RuntimeError(_("Image transfer is disabled on the meter."))
             await self.read_async(target, 2, check)
-            size = int(target.imageBlockSize)
+            size = int(target.image_block_size)
             if not 0 < size <= 0x7FFFFFFF:
                 raise ValueError(_("Invalid firmware block size."))
             blocks = (len(image) + size - 1) // size
@@ -152,7 +152,7 @@ class _ImageUpdate:
             if options.resume:
                 await self.read_async(target, 6, check)
                 await self.read_async(target, 7, check)
-                resume = target.imageTransferStatus == 1 and self._image_matches(
+                resume = target.image_transfer_status == 1 and self._image_matches(
                     target, identification, len(image)
                 )
             report(ImageUpdateStage.INITIATING, 0)
@@ -167,7 +167,7 @@ class _ImageUpdate:
                 )
             await self.read_async(target, 3, check)
             for attempt in range(options.max_block_transfer_retries + 1):
-                status = str(target.imageTransferredBlocksStatus or "")
+                status = str(target.image_transferred_blocks_status or "")
                 transferred = status[:blocks].count("1")
                 for index in range(blocks):
                     if index < len(status) and status[index] == "1":
@@ -187,7 +187,9 @@ class _ImageUpdate:
                     report(ImageUpdateStage.TRANSFERRING, transferred)
                 await self.read_async(target, 3, check)
                 if (
-                    str(target.imageTransferredBlocksStatus or "")[:blocks].count("1")
+                    str(target.image_transferred_blocks_status or "")[:blocks].count(
+                        "1"
+                    )
                     == blocks
                 ):
                     break
@@ -201,7 +203,7 @@ class _ImageUpdate:
                 )
             if options.activate:
                 await self.read_async(target, 6, check)
-                if target.imageTransferStatus != 3:
+                if target.image_transfer_status != 3:
                     raise RuntimeError(
                         _("Firmware must be verified before activation.")
                     )
@@ -231,10 +233,10 @@ class _ImageUpdate:
                 Client-generated frames containing the image-initiation action.
         """
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(client.settings, data, DataType.OCTET_STRING, identifier)
-        _GXCommon.setData(client.settings, data, DataType.UINT32, length)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
+        _GXCommon.set_data(client.settings, data, DataType.OCTET_STRING, identifier)
+        _GXCommon.set_data(client.settings, data, DataType.UINT32, length)
         return client.method(target, 1, data, DataType.ARRAY)
 
     @staticmethod
@@ -253,10 +255,10 @@ class _ImageUpdate:
                 Client-generated frames containing the selected image block.
         """
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(client.settings, data, DataType.UINT32, index)
-        _GXCommon.setData(client.settings, data, DataType.OCTET_STRING, payload)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
+        _GXCommon.set_data(client.settings, data, DataType.UINT32, index)
+        _GXCommon.set_data(client.settings, data, DataType.OCTET_STRING, payload)
         return client.method(target, 2, data, DataType.ARRAY)
 
     async def _image_phase(
@@ -281,7 +283,7 @@ class _ImageUpdate:
         reconnect = method == 4 and options.reconnect_after_activation
         try:
             try:
-                builder = target.imageVerify if method == 3 else target.imageActivate
+                builder = target.image_verify if method == 3 else target.image_activate
                 await self.method_async(
                     target,
                     method,
@@ -289,8 +291,8 @@ class _ImageUpdate:
                     create_messages=lambda c: builder(c),
                 )
             except GXDLMSException as error:
-                if error.errorCode != ErrorCode.TEMPORARY_FAILURE:
-                    if not reconnect or error.errorCode != ErrorCode.DISCONNECT_MODE:
+                if error.error_code != ErrorCode.TEMPORARY_FAILURE:
+                    if not reconnect or error.error_code != ErrorCode.DISCONNECT_MODE:
                         raise
                     await self._reset_image_connection()
             except (TimeoutError, OSError):
@@ -304,19 +306,19 @@ class _ImageUpdate:
                             raise OSError(_("The firmware session was disconnected."))
                         await self.initialize_connection_async()
                     await self.read_async(target, 6, check)
-                    if target.imageTransferStatus == expected:
+                    if target.image_transfer_status == expected:
                         return
-                    if target.imageTransferStatus in (4, 7):
+                    if target.image_transfer_status in (4, 7):
                         raise RuntimeError(
                             _(
                                 "The meter reported firmware verification or activation failure."
                             )
                         )
                 except GXDLMSException as error:
-                    if error.errorCode != ErrorCode.TEMPORARY_FAILURE:
+                    if error.error_code != ErrorCode.TEMPORARY_FAILURE:
                         if (
                             not reconnect
-                            or error.errorCode != ErrorCode.DISCONNECT_MODE
+                            or error.error_code != ErrorCode.DISCONNECT_MODE
                         ):
                             raise
                         await self._reset_image_connection()

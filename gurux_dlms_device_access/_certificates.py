@@ -107,39 +107,41 @@ class _Certificates:
             await self.initialize_connection_async()
             for index in (3, 4, 5):
                 await self.read_async(security_setup, index)
-            client_title = security_setup.clientSystemTitle
+            client_title = security_setup.client_system_title
             if not client_title or len(client_title) != 8:
-                client_title = self.client.ciphering.systemTitle
-            subject = GXAsn1Converter.systemTitleToSubject(client_title)
+                client_title = self.client.ciphering.system_title
+            subject = GXAsn1Converter.system_title_to_subject(client_title)
             requests = []
             kinds = (CertificateType.DIGITAL_SIGNATURE, CertificateType.KEY_AGREEMENT)
             for kind in kinds:
                 await asyncio.sleep(0)
-                pair = GXEcdsa.generateKeyPair(Ecc.P256)
+                pair = GXEcdsa.generate_key_pair(Ecc.P256)
                 key = GXPkcs8(pair)
-                key.save(str(root / GXPkcs8.getFilePath(Ecc.P256, kind, client_title)))
+                key.save(
+                    str(root / GXPkcs8.get_file_path(Ecc.P256, kind, client_title))
+                )
                 requests.append(
                     GXCertificateRequest(
-                        kind, GXPkcs10.createCertificateSigningRequest(pair, subject)
+                        kind, GXPkcs10.create_certificate_signing_request(pair, subject)
                     )
                 )
             for kind in kinds:
                 await self.method_async(
                     security_setup,
                     4,
-                    create_messages=lambda c, k=kind: security_setup.generateKeyPair(
+                    create_messages=lambda c, k=kind: security_setup.generate_key_pair(
                         c, k
                     ),
                 )
-            server_subject = GXAsn1Converter.systemTitleToSubject(
-                security_setup.serverSystemTitle
+            server_subject = GXAsn1Converter.system_title_to_subject(
+                security_setup.server_system_title
             )
             for kind in kinds:
                 value = await self.method_async(
                     security_setup,
                     5,
                     create_messages=lambda c, k=kind: (
-                        security_setup.generateCertificate(c, k)
+                        security_setup.generate_certificate(c, k)
                     ),
                 )
                 csr = GXPkcs10(value)
@@ -156,19 +158,21 @@ class _Certificates:
             )
             for certificate in certificates:
                 await asyncio.sleep(0)
-                certificate.save(str(root / GXx509Certificate.getFilePath(certificate)))
+                certificate.save(
+                    str(root / GXx509Certificate.get_file_path(certificate))
+                )
                 await self.method_async(
                     security_setup,
                     6,
                     create_messages=lambda c, cert=certificate: (
-                        security_setup.importCertificate(c, cert)
+                        security_setup.import_certificate(c, cert)
                     ),
                 )
             for certificate, request in zip(certificates, requests):
                 if server_subject in certificate.subject:
                     entity, title = (
                         CertificateEntity.SERVER,
-                        security_setup.serverSystemTitle,
+                        security_setup.server_system_title,
                     )
                 elif subject in certificate.subject:
                     entity, title = CertificateEntity.CLIENT, client_title
@@ -181,8 +185,8 @@ class _Certificates:
                 value = await self.method_async(
                     security_setup,
                     7,
-                    create_messages=lambda c, e=entity, t=title, k=request.certificateType: (
-                        security_setup.exportCertificateByEntity(c, e, k, t)
+                    create_messages=lambda c, e=entity, t=title, k=request.certificate_type: (
+                        security_setup.export_certificate_by_entity(c, e, k, t)
                     ),
                 )
                 self._verify_certificate(value, certificate)
@@ -190,8 +194,8 @@ class _Certificates:
                     security_setup,
                     7,
                     create_messages=lambda c, cert=certificate: (
-                        security_setup.exportCertificateBySerial(
-                            c, cert.serialNumber, cert.issuerRaw
+                        security_setup.export_certificate_by_serial(
+                            c, cert.serial_number, cert.issuer_raw
                         )
                     ),
                 )
@@ -245,14 +249,14 @@ class _Certificates:
                         security_setup,
                         7,
                         create_messages=lambda c, i=info: (
-                            security_setup.exportCertificateBySerial(
-                                c, i.serialNumber, i.issuerRaw
+                            security_setup.export_certificate_by_serial(
+                                c, i.serial_number, i.issuer
                             )
                         ),
                     )
                     certificate = GXx509Certificate(value)
                     certificate.save(
-                        str(root / GXx509Certificate.getFilePath(certificate))
+                        str(root / GXx509Certificate.get_file_path(certificate))
                     )
                     await asyncio.sleep(0)
             finally:
