@@ -93,3 +93,38 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" "$GITHUB_SHA" -m "Release $TAG"
           git push origin "$ref"
+      - name: Prepare the next patch version
+        env:
+          RELEASE: ${{ needs.build.outputs.version }}
+          VERSION_FILE: pyproject.toml
+        run: |
+          git fetch origin "$GITHUB_REF"
+          git switch --detach FETCH_HEAD
+          next=$(python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          release = os.environ["RELEASE"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+", release):
+              raise SystemExit(f"Expected a major.minor.patch version, got {release}")
+          prefix, patch = release.rsplit(".", 1)
+          upcoming = f"{prefix}.{int(patch) + 1}"
+          path = Path(os.environ["VERSION_FILE"])
+          source = path.read_text(encoding="utf-8")
+          match = re.search(r'(?m)^[ \t]*version\s*=\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit(f"Could not find version in {path}")
+          if match[1] == release:
+              path.write_text(source[:match.start(1)] + upcoming + source[match.end(1):], encoding="utf-8")
+              print(upcoming)
+          PY
+          )
+          if [ -z "$next" ]; then
+            echo "Version already changed since $RELEASE, skipping update."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Prepare version $next [skip ci]" -- "$VERSION_FILE"
+          git push origin "HEAD:$GITHUB_REF"
