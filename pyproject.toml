@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gurux-dlms-device-access"
-version = "0.0.0"
+version = "1.0.0"
 description = "Reusable asynchronous DLMS/COSEM device access over Gurux media"
 readme = "README.md"
 requires-python = ">=3.10"
