@@ -68,3 +68,28 @@ jobs:
           path: dist/
 
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  tag:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag the published commit
+        env:
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          ref="refs/tags/$TAG"
+          if git ls-remote --exit-code --tags origin "$ref"; then
+            git fetch origin "$ref:$ref"
+            if [ "$(git rev-parse "$ref^{commit}")" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG already points to another commit"
+              exit 1
+            fi
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$GITHUB_SHA" -m "Release $TAG"
+          git push origin "$ref"
