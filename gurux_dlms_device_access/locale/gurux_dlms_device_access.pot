@@ -8,6 +8,9 @@ msgstr ""
 msgid "A certificate output directory is required."
 msgstr ""
 
+msgid "A protected push requires a protected confirmation."
+msgstr ""
+
 msgid "A reader cannot mix asynchronous and blocking ownership."
 msgstr ""
 
@@ -40,6 +43,9 @@ msgid "Invalid certificate service response."
 msgstr ""
 
 msgid "Invalid certificate service timeout or response limit."
+msgstr ""
+
+msgid "Invalid confirmed data notification."
 msgstr ""
 
 msgid "Invalid connection timeout, retry or delay setting."
@@ -79,6 +85,9 @@ msgid "The exported certificate does not match the imported certificate."
 msgstr ""
 
 msgid "The firmware session was disconnected."
+msgstr ""
+
+msgid "The installed DLMS library cannot confirm this push transport."
 msgstr ""
 
 msgid "The invocation counter cannot be incremented."

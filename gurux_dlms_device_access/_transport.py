@@ -33,7 +33,7 @@ from typing import Any
 
 from gurux_common import ReceiveParameters
 from gurux_dlms import GXByteBuffer, GXDLMSException, GXDLMSTranslator, GXReplyData
-from gurux_dlms.enums import ErrorCode, InterfaceType
+from gurux_dlms.enums import Command, ErrorCode, InterfaceType
 
 from ._localization import gettext as _
 from .gx_packet_trace import GXPacketTrace
@@ -41,6 +41,44 @@ from .gx_packet_trace import GXPacketTrace
 
 class _Transport:
     """Implement packet and multi-block exchanges; callers own the session gate."""
+
+    def _confirmation_frames(self, notify: GXReplyData):
+        """Use the native confirmation encoder when available, or frame it with 1.0.208."""
+        if hasattr(self.client, "data_notification_confirm"):
+            return self.client.data_notification_confirm(notify)
+
+        from gurux_dlms import GXDLMS, GXDLMSLNParameters, _general_signing
+
+        settings = self.client.settings
+        cipher = settings.cipher
+        if not self.client.use_logical_name_referencing or notify.error:
+            raise ValueError(_("Invalid confirmed data notification."))
+        if notify.ciphered_command and not (cipher and cipher.security):
+            raise ValueError(_("A protected push requires a protected confirmation."))
+        pdu = GXByteBuffer()
+        pdu.set_uint8(Command.DATA_NOTIFICATION_CONFIRM)
+        pdu.set_uint32(notify.invoke_id & 0x40FFFFFF)
+        pdu.set_uint8(0)
+        if cipher and (cipher.security or _general_signing.enabled(cipher)):
+            # Both notification services use the same general ciphering envelope.
+            params = GXDLMSLNParameters(
+                settings, notify.invoke_id, Command.DATA_NOTIFICATION, 0, None, None, 0xFF
+            )
+            pdu = GXByteBuffer(GXDLMS.cipher0(params, pdu.array()))
+        if settings.gateway:
+            raise ValueError(_("The installed DLMS library cannot confirm this push transport."))
+        if settings.interface_type == InterfaceType.WRAPPER:
+            return [GXDLMS.get_wrapper_frame(settings, Command.DATA_NOTIFICATION_CONFIRM, pdu)]
+        if settings.interface_type == InterfaceType.PDU:
+            return [pdu.array()]
+        if not GXDLMS.use_hdlc(settings.interface_type):
+            raise ValueError(_("The installed DLMS library cannot confirm this push transport."))
+        GXDLMS.add_llc_bytes(settings, pdu)
+        frames = []
+        while pdu.available():
+            control = settings.get_next_send(False) if frames else 0
+            frames.append(GXDLMS.get_hdlc_frame(settings, control, pdu))
+        return frames
 
     async def exchange_async(self, create_messages: Any) -> GXReplyData:
         """Build requests under the gate and return their complete parsed reply.
@@ -130,16 +168,38 @@ class _Transport:
                     wire.extend(parameters.reply)
                     if len(wire) > 16 * 1024 * 1024:
                         raise OSError(_("The received packet exceeds 16 MiB."))
-                    complete = self.client.get_data(received, reply, notify)
-                    if notify.complete and not notify.is_more_data():
-                        if self.on_notification_received:
-                            self.on_notification_received(notify)
-                        if self.on_notification:
-                            self.on_notification(
-                                GXDLMSTranslator().data_to_xml(notify.data)
-                            )
-                        notify.clear()
-                        received.trim()
+                    while True:
+                        previous = received.position
+                        had_response = reply.data.size or reply.is_more_data()
+                        complete = self.client.get_data(received, reply, notify)
+                        if notify.complete and not notify.is_more_data():
+                            if notify.command == Command.DATA_NOTIFICATION:
+                                if not hasattr(self.client, "data_notification_confirm"):
+                                    # 1.0.208 leaves these fields on the main reply.
+                                    if not notify.invoke_id:
+                                        notify.invoke_id = reply.invoke_id
+                                        notify.ciphered_command = reply.ciphered_command
+                                if notify.invoke_id & 0x40000000:
+                                    for frame in self._confirmation_frames(notify):
+                                        self._trace(True, frame)
+                                        await asyncio.wait_for(
+                                            self.media.send(frame, None), self._remaining(deadline)
+                                        )
+                                        self._last_send = time.monotonic()
+                            if self.on_notification_received:
+                                self.on_notification_received(notify)
+                            if self.on_notification:
+                                self.on_notification(
+                                    GXDLMSTranslator().data_to_xml(notify.data)
+                                )
+                            notify.clear()
+                            if not complete and not had_response:
+                                reply.clear()
+                            consumed = received.position > previous
+                            received.trim()
+                            if not complete and consumed and received.size:
+                                continue
+                        break
                     if complete:
                         break
                     if not hdlc:

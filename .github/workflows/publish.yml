@@ -3,7 +3,10 @@ name: Publish gurux-dlms-device-access to PyPI
 on:
   push:
     branches: [main]
-    paths: [pyproject.toml]
+    paths:
+      - gurux_dlms_device_access/**
+      - pyproject.toml
+      - MANIFEST.in
   workflow_dispatch:
 
 permissions:
