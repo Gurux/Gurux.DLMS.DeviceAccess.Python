@@ -14,7 +14,7 @@ authors = [{name = "Gurux Ltd", email = "gurux@gurux.org"}]
 dependencies = [
     "gurux-common>=2.0.2",
     "gurux-compression>=1.0.2",
-    "gurux-dlms>=1.0.210",
+    "gurux-dlms>=1.0.214",
     "aiohttp>=3.14.5",
 ]
 
